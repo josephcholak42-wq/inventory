@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Inventory Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="importmap">
+{
+"imports": {
+"react": "https://esm.sh/react@18.2.0",
+"react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+"lucide-react": "https://esm.sh/lucide-react@0.292.0"
+}
+}
+</script>
+<style>
+@media print {
+@page { size: portrait; margin: 0.25in; }
+body { -webkit-print-color-adjust: exact; }
+.print-hidden { display: none !important; }
+.print-scroll-container { overflow: visible !important; height: auto !important; }
+}
+</style>
+</head>
+<body class="bg-gray-50">
+<div id="root"></div>
+
+<script type="text/babel" data-type="module">
+import React, { useState, useEffect, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Download, RotateCcw, Plus, Save, Trash2, FileSpreadsheet, Truck, Upload, X, Check, Printer } from 'lucide-react';
+
+const NAME_MAPPING = {
+"Black Waln": "Black Walnut", "Black Walr": "Black Walnut", "Golden Oa": "Golden Oak",
+"Light Brow": "Light Brown", "Bronze Ced": "Bronze Cedar", "Bronze Ce": "Bronze Cedar",
+"Honey Blo": "Honey Blonde", "Yellowston": "Yellowstone", "Cape Cod": "Cape Cod Gray",
+"Battleship": "Battleship Gray", "Tackroom": "Tackroom", "Eastern": "Eastern",
+"Southern": "Southern", "Western": "Western", "Vivid Blue": "Vivid Blue",
+"Base Red": "Base Red", "Slate Gray": "Slate Gray", "Dark Gray": "Dark Gray",
+"Shale Gray": "Shale Gray", "Charcoal": "Charcoal", "Driftwood": "Driftwood",
+"Redwood": "Redwood", "Cedar": "Cedar", "Mahogany": "Mahogany", "Natural": "Natural",
+"Brown": "Brown", "Ebony": "Ebony", "Mushroom": "Mushroom", "White": "White",
+"Golden Oak": "Golden Oak"
+};
+
+const getFullName = (shortName) => NAME_MAPPING[shortName] || shortName;
+
+const INITIAL_DATA = [
+{ id: 1, tint: '4009-6', description: 'Black Waln', onHand: 4, count: 3 },
+{ id: 2, tint: '4009', description: 'Black Waln', onHand: 3, count: 4 },
+{ id: 3, tint: '4111', description: 'Natural', onHand: 0, count: 0 },
+{ id: 4, tint: '4116', description: 'Golden Oak', onHand: 21, count: 21 },
+{ id: 5, tint: '5003-6', description: 'Tackroom', onHand: 84, count: 66 },
+{ id: 6, tint: '5004-6', description: 'Eastern', onHand: 128, count: 115 },
+{ id: 7, tint: '5005-6', description: 'Southern', onHand: 62, count: 61 },
+{ id: 8, tint: '5006-6', description: 'Western', onHand: 500, count: 500 },
+{ id: 9, tint: '5007-6', description: 'Yellowston', onHand: 85, count: 85 },
+{ id: 10, tint: '5013-6', description: 'Ebony', onHand: 96, count: 101 },
+{ id: 11, tint: '5009-6', description: 'Black Walr', onHand: 22, count: 20 },
+{ id: 12, tint: '5110-6', description: 'Cedar', onHand: 71, count: 56 },
+{ id: 13, tint: '5111-6', description: 'Natural', onHand: 128, count: 158 },
+{ id: 14, tint: '5112-6', description: 'Brown', onHand: 90, count: 83 },
+{ id: 15, tint: '5113-6', description: 'Light Brow', onHand: 36, count: 35 },
+{ id: 16, tint: '5115-6', description: 'Redwood', onHand: 36, count: 36 },
+{ id: 17, tint: '5116-6', description: 'Golden Oa', onHand: 4, count: 4 },
+{ id: 18, tint: '5010-6', description: 'Mushroom', onHand: 8, count: 8 },
+{ id: 19, tint: '5117-6', description: 'Bronze Ced', onHand: 24, count: 21 },
+{ id: 20, tint: '5118-6', description: 'Cape Cod', onHand: 21, count: 18 },
+{ id: 21, tint: '5119-6', description: 'Slate Gray', onHand: 51, count: 61 },
+{ id: 22, tint: '5120-6', description: 'Dark Gray', onHand: 20, count: 15 },
+{ id: 23, tint: '5121-6', description: 'Black', onHand: 90, count: 80 },
+{ id: 24, tint: '5101-6', description: 'Base Red', onHand: 7, count: 7 },
+{ id: 25, tint: '5123-6', description: 'Driftwood', onHand: 54, count: 58 },
+{ id: 26, tint: '5124-6', description: 'Battleship', onHand: 21, count: 20 },
+{ id: 27, tint: '5125-6', description: 'Shale Gray', onHand: 70, count: 52 },
+{ id: 28, tint: '5126-6', description: 'Charcoal', onHand: 9, count: 14 },
+{ id: 29, tint: '5127-6', description: 'Honey Blo', onHand: 20, count: 20 },
+{ id: 30, tint: '5114-6', description: 'Mahogany', onHand: 5, count: 5 },
+{ id: 31, tint: '5122-6', description: 'White', onHand: 388, count: 360 },
+{ id: 32, tint: '5003', description: 'Tackroom', onHand: 2, count: 7 },
+{ id: 33, tint: '5004', description: 'Eastern', onHand: 7, count: 7 },
+{ id: 34, tint: '5005', description: 'Southern', onHand: 7, count: 5 },
+{ id: 35, tint: '5006', description: 'Western', onHand: 5, count: 5 },
+{ id: 36, tint: '5007', description: 'Yellowston', onHand: 49, count: 33 },
+{ id: 37, tint: '5013', description: 'Ebony', onHand: 1, count: 2 },
+{ id: 38, tint: '5009', description: 'Black Walr', onHand: 4, count: 4 },
+{ id: 39, tint: '5110', description: 'Cedar', onHand: 6, count: 5 },
+{ id: 40, tint: '5111', description: 'Natural', onHand: 0, count: 2 },
+{ id: 41, tint: '5112', description: 'Brown', onHand: 2, count: 0 },
+{ id: 42, tint: '5113', description: 'Light Brow', onHand: 5, count: 5 },
+{ id: 43, tint: '5115', description: 'Redwood', onHand: 9, count: 9 },
+{ id: 44, tint: '5116', description: 'Golden Oa', onHand: 0, count: 0 },
+{ id: 45, tint: '5010', description: 'Mushroom', onHand: 2, count: 2 },
+{ id: 46, tint: '5117', description: 'Bronze Ce', onHand: 6, count: 6 },
+{ id: 47, tint: '5119', description: 'Slate Gray', onHand: 7, count: 7 },
+{ id: 48, tint: '5120', description: 'Dark Gray', onHand: 6, count: 7 },
+{ id: 49, tint: '5121', description: 'Black', onHand: 15, count: 2 },
+{ id: 50, tint: '5101', description: 'Base Red', onHand: 5, count: 15 },
+{ id: 51, tint: '5123', description: 'Driftwood', onHand: 8, count: 6 },
+{ id: 52, tint: '5124', description: 'Battleship', onHand: 18, count: 11 },
+{ id: 53, tint: '5125', description: 'Shale Gray', onHand: 17, count: 16 },
+{ id: 54, tint: '5126', description: 'Charcoal', onHand: 5, count: 4 },
+{ id: 55, tint: '5127', description: 'Honey Blo', onHand: 7, count: 7 },
+{ id: 56, tint: '5114', description: 'Mahogany', onHand: 17, count: 17 },
+{ id: 57, tint: '5122', description: 'White', onHand: 53, count: 41 },
+{ id: 58, tint: '5128', description: 'Vivid Blue', onHand: 6, count: 6 },
+{ id: 59, tint: '6???', description: 'Driftwood', onHand: 160, count: 54, color: 'pink' },
+{ id: 60, tint: '6123', description: 'Driftwood', onHand: 6, count: 4, color: 'pink' },
+{ id: 61, tint: '', description: 'Northern', onHand: 3, count: 3 },
+{ id: 62, tint: '', description: 'Greenhorn', onHand: 12, count: 4 },
+{ id: 63, tint: '', description: 'Logwood', onHand: 2, count: 2 },
+{ id: 64, tint: '', description: 'Citadel', onHand: 0, count: 0 },
+{ id: 65, tint: '', description: 'Barbaric', onHand: 34, count: 40 },
+{ id: 66, tint: '', description: 'Light Gray', onHand: 0, count: 0 },
+{ id: 67, tint: '', description: 'Seal Once', onHand: 10, count: 0 },
+].map(item => ({...item, description: getFullName(item.description)}));
+
+export default function InventoryApp() {
+// Load from LocalStorage if available, otherwise use INITIAL_DATA
+const [data, setData] = useState(() => {
+const savedData = localStorage.getItem('inventoryData');
+return savedData ? JSON.parse(savedData) : INITIAL_DATA;
+});
+const [showAddForm, setShowAddForm] = useState(false);
+const [newItem, setNewItem] = useState({ tint: '', description: '', onHand: 0, count: 0 });
+const [isPrintMode, setIsPrintMode] = useState(false);
+const [isShipmentModalOpen, setIsShipmentModalOpen] = useState(false);
+const [shipmentText, setShipmentText] = useState('');
+const [previewData, setPreviewData] = useState(null);
+const fileInputRef = useRef(null);
+        // Save to LocalStorage whenever data changes
+        useEffect(() => {
+            localStorage.setItem('inventoryData', JSON.stringify(data));
+        }, [data]);
+
+        const handleInputChange = (id, field, value) => {
+            setData(prevData => prevData.map(row => {
+                if (row.id === id) {
+                    return { ...row, [field]: Number(value) };
+                }
+                return row;
+            }));
+        };
+
+        const calculateUsage = (count, onHand) => count - onHand;
+
+        const handleAddItem = (e) => {
+            e.preventDefault();
+            const newId = Math.max(...data.map(d => d.id), 0) + 1;
+            setData([...data, { ...newItem, id: newId }]);
+            setNewItem({ tint: '', description: '', onHand: 0, count: 0 });
+            setShowAddForm(false);
+        };
+
+        const startNewWeek = () => {
+            if (window.confirm("Start a new week? This will set 'On Hand' to the current 'Count', reset 'Count' to 0, and save your new baseline.")) {
+                setData(prevData => prevData.map(row => ({
+                    ...row,
+                    onHand: row.count,
+                    count: 0
+                })));
+            }
+        };
+
+        const exportToCSV = () => {
+            const headers = ["Tint", "Item #", "On Hand", "Count", "Usage"];
+            const rows = data.map(row => [row.tint, row.description, row.onHand, row.count, calculateUsage(row.count, row.onHand)]);
+            const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n" + rows.map(e => e.join(",")).join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "inventory_data.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        const handleFileUpload = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const text = e.target.result;
+                    setShipmentText(text);
+                    parseShipmentData(text);
+                };
+                reader.readAsText(file);
+            }
+        };
+
+        const loadDemoData = () => {
+            setShipmentText(`5003-6 12\n5004-6 24\nBlack Waln 5\nSeal Once 10\nNonExistentItem 5`);
+            parseShipmentData(`5003-6 12\n5004-6 24\nBlack Waln 5\nSeal Once 10\nNonExistentItem 5`);
+        };
+
+        const parseShipmentData = (text) => {
+            const lines = text.split(/\r?\n/);
+            const matches = [];
+            const unmatches = [];
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                if (!trimmed) return;
+                const matchQty = trimmed.match(/(\d+)$/);
+                if (matchQty) {
+                    const qty = parseInt(matchQty[1], 10);
+                    const key = trimmed.slice(0, matchQty.index).trim();
+                    let item = data.find(d => d.tint && d.tint.toLowerCase() === key.toLowerCase());
+                    if (!item) item = data.find(d => d.description.toLowerCase() === key.toLowerCase());
+                    if (!item) item = data.find(d => d.description.toLowerCase().includes(key.toLowerCase()) && key.length > 3);
+                    if (item) {
+                        matches.push({ ...item, addQty: qty, newOnHand: item.onHand + qty });
+                    } else {
+                        unmatches.push({ raw: key, qty: qty });
+                    }
+                } else {
+                    unmatches.push({ raw: trimmed, qty: '?' });
+                }
+            });
+            setPreviewData({ matches, unmatches });
+        };
+
+        const confirmShipment = () => {
+            if (!previewData || previewData.matches.length === 0) return;
+            const newData = [...data];
+            previewData.matches.forEach(match => {
+                const index = newData.findIndex(d => d.id === match.id);
+                if (index !== -1) {
+                    newData[index] = { ...newData[index], onHand: newData[index].onHand + match.addQty };
+                }
+            });
+            setData(newData);
+            setIsShipmentModalOpen(false);
+            setShipmentText('');
+            setPreviewData(null);
+            alert(`Successfully updated inventory for ${previewData.matches.length} items. Saved to device.`);
+        };
+
+        const handlePrintNow = () => window.print();
+        const handlePrint = () => {
+            setIsPrintMode(true);
+            setTimeout(() => window.print(), 100);
+        };
+
+        const handleExportWord = () => {
+            const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Inventory Labels</title><style>@page { size: 8.5in 11in; margin: 0.5in; mso-page-orientation: portrait; } div.label-container { width: 7.5in; height: 2.25in; border: 4px solid black; position: relative; margin-bottom: 0.2in; box-sizing: border-box; } div.tint-badge { position: absolute; top: 0; left: 0; background: black; color: white; padding: 4pt 12pt; font-size: 14pt; font-weight: bold; font-family: Arial, sans-serif; } div.description { text-align: center; padding-top: 0.6in; font-size: 32pt; font-weight: 900; text-transform: uppercase; font-family: 'Impact', 'Arial Black', sans-serif; line-height: 1; } div.per-box { position: absolute; bottom: 8pt; right: 12pt; font-size: 10pt; font-weight: bold; font-family: Arial, sans-serif; color: #333; }</style></head><body>`;
+            let body = '';
+            data.forEach(item => {
+                body += `<div class="label-container"><div class="tint-badge">${item.tint || 'N/A'}</div><div class="description">${item.description}</div><div class="per-box">PER BOX <span style="text-decoration: underline;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div></div>`;
+            });
+            const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(header + body + "</body></html>");
+            const fileDownload = document.createElement("a");
+            document.body.appendChild(fileDownload);
+            fileDownload.href = source;
+            fileDownload.download = 'inventory-labels.doc';
+            fileDownload.click();
+            document.body.removeChild(fileDownload);
+        };
+
+        const chunkData = (arr, size) => {
+            const chunks = [];
+            for (let i = 0; i < arr.length; i += size) {
+                chunks.push(arr.slice(i, i + size));
+            }
+            return chunks;
+        };
+
+        const labelPages = chunkData(data, 4);
+
+        if (isPrintMode) {
+            return (
+                <div className="bg-white min-h-screen text-black font-sans flex flex-col">
+                    <div className="print-hidden fixed top-0 left-0 right-0 bg-gray-900 text-white p-4 flex justify-between items-center z-50 shadow-lg">
+                        <div><h2 className="text-xl font-bold text-emerald-400">Print Preview</h2><p className="text-sm text-gray-400">Select "Save as PDF" in the print dialog to export.</p></div>
+                        <div className="flex gap-2">
+                            <button onClick={handleExportWord} style={{ touchAction: 'manipulation' }} className="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-bold flex items-center gap-2 transition-colors active:bg-blue-700 text-sm"><FileSpreadsheet size={18} /> Download Word Doc</button>
+                            <button onClick={handlePrintNow} style={{ touchAction: 'manipulation' }} className="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded font-bold flex items-center gap-2 transition-colors active:bg-emerald-700 text-sm"><Printer size={18} /> Print / Save PDF</button>
+                            <button onClick={() => setIsPrintMode(false)} style={{ touchAction: 'manipulation' }} className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded font-bold transition-colors active:bg-gray-800 text-sm">Close</button>
+                        </div>
+                    </div>
+                    <div className="pt-20 print:pt-0 overflow-x-auto print-scroll-container flex-grow">
+                        {labelPages.map((pageItems, pageIndex) => (
+                            <div key={pageIndex} className="w-[8.5in] h-[11in] mx-auto bg-white flex flex-col items-center justify-between py-4 print:py-0 print:border-none print:break-after-page min-w-[8.5in]" style={{ pageBreakAfter: 'always' }}>
+                                {pageItems.map((item) => (
+                                    <div key={item.id} className="relative w-[8in] h-[2.5in] border-4 border-gray-900 flex items-center justify-center p-4 shadow-sm print:shadow-none m-2">
+                                        <div className="absolute top-0 left-0 bg-gray-900 text-white text-lg font-bold px-4 py-1 rounded-br-lg">{item.tint || 'N/A'}</div>
+                                        <div className="text-center w-full px-2 mt-4"><h1 className="text-6xl font-black text-gray-900 uppercase tracking-tighter leading-none" style={{ fontFamily: 'Impact, sans-serif' }}>{item.description}</h1></div>
+                                        <div className="absolute bottom-2 right-2 flex items-center gap-2"><span className="text-sm font-semibold text-gray-500 uppercase">Per Box</span><div className="border-b-2 border-gray-900 w-16 h-6"></div></div>
+                                    </div>
+                                ))}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        return (
+            <div className="min-h-screen bg-gray-50 p-4 md:p-8 font-sans text-gray-800 print:hidden">
+                <div className="max-w-6xl mx-auto bg-white shadow-xl rounded-lg overflow-hidden border border-gray-200">
+                    <div className="bg-emerald-800 text-white p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                        <div><h1 className="text-2xl font-bold flex items-center gap-2"><FileSpreadsheet className="w-8 h-8" /> Weekly Inventory Tracker</h1><p className="text-emerald-200 text-sm mt-1">Digital version of clipboard inventory sheet</p></div>
+                        <div className="flex gap-2 flex-wrap justify-center">
+                            <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded text-sm font-medium transition-colors shadow-lg border border-purple-400"><Printer size={16} /> Print Labels</button>
+                            <button onClick={() => setIsShipmentModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded text-sm font-medium transition-colors shadow-lg border border-emerald-500"><Truck size={16} /> Receive Shipment</button>
+                            <button onClick={exportToCSV} className="flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-600 rounded text-sm font-medium transition-colors"><Download size={16} /> Export CSV</button>
+                            <button onClick={startNewWeek} className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-sm font-medium transition-colors"><RotateCcw size={16} /> Start New Week</button>
+                        </div>
+                    </div>
+                    <div className="p-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+                        <div className="flex items-center gap-4 text-sm text-gray-500">
+                            <span className="flex items-center gap-1"><span className="w-3 h-3 bg-yellow-300 border border-gray-300 inline-block rounded-sm"></span> Positive Usage (Discrepancy)</span>
+                            <span className="flex items-center gap-1"><span className="w-3 h-3 bg-rose-100 border border-rose-200 inline-block rounded-sm"></span> Special Item</span>
+                        </div>
+                        <button onClick={() => setShowAddForm(!showAddForm)} className="flex items-center gap-2 px-3 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded text-sm font-medium transition-colors"><Plus size={16} /> {showAddForm ? 'Cancel' : 'Add Item'}</button>
+                    </div>
+                    {showAddForm && (
+                        <form onSubmit={handleAddItem} className="p-4 bg-gray-100 border-b border-gray-200 grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                            <div><label className="block text-xs font-semibold text-gray-500 mb-1">Tint</label><input type="text" required className="w-full p-2 border border-gray-300 rounded text-sm" value={newItem.tint} onChange={e => setNewItem({...newItem, tint: e.target.value})} /></div>
+                            <div className="md:col-span-2"><label className="block text-xs font-semibold text-gray-500 mb-1">Description</label><input type="text" required className="w-full p-2 border border-gray-300 rounded text-sm" value={newItem.description} onChange={e => setNewItem({...newItem, description: e.target.value})} /></div>
+                            <div><label className="block text-xs font-semibold text-gray-500 mb-1">On Hand</label><input type="number" className="w-full p-2 border border-gray-300 rounded text-sm" value={newItem.onHand} onChange={e => setNewItem({...newItem, onHand: Number(e.target.value)})} /></div>
+                            <button type="submit" className="bg-emerald-600 text-white p-2 rounded text-sm font-medium hover:bg-emerald-700">Save Item</button>
+                        </form>
+                    )}
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-left border-collapse">
+                            <thead className="bg-gray-100 text-gray-600 font-semibold border-b border-gray-300 sticky top-0"><tr><th className="p-3 w-24 border-r border-gray-200">Tint</th><th className="p-3 border-r border-gray-200">Item # / Description</th><th className="p-3 w-24 text-center border-r border-gray-200 bg-gray-50">On Hand</th><th className="p-3 w-24 text-center border-r border-gray-200 bg-white shadow-inner">Count</th><th className="p-3 w-24 text-center">Usage</th><th className="p-3 w-10 text-center text-gray-400 font-normal">Actions</th></tr></thead>
+                            <tbody>
+                                {data.map((row) => {
+                                    const usage = calculateUsage(row.count, row.onHand);
+                                    const usageClass = usage > 0 ? "bg-yellow-300 font-bold text-gray-900" : "text-gray-600";
+                                    const rowClass = row.color === 'pink' ? 'bg-rose-100' : 'even:bg-gray-50 odd:bg-white';
+                                    return (
+                                        <tr key={row.id} className={`${rowClass} border-b border-gray-100 hover:bg-emerald-50 transition-colors group`}>
+                                            <td className="p-2 border-r border-gray-200 font-mono text-gray-600">{row.tint}</td><td className="p-2 border-r border-gray-200 font-medium text-gray-800">{row.description}</td>
+                                            <td className="p-1 border-r border-gray-200"><input type="number" className="w-full text-center p-1 bg-transparent border border-transparent hover:border-gray-300 focus:border-emerald-500 focus:bg-white rounded transition-all" value={row.onHand} onChange={(e) => handleInputChange(row.id, 'onHand', e.target.value)} /></td>
+                                            <td className="p-1 border-r border-gray-200 bg-white/50"><input type="number" className="w-full text-center p-1 font-bold text-gray-900 bg-transparent border border-gray-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 rounded transition-all" value={row.count} onChange={(e) => handleInputChange(row.id, 'count', e.target.value)} /></td>
+                                            <td className={`p-2 text-center border-r border-gray-200 ${usageClass}`}>{usage}</td>
+                                            <td className="p-2 text-center"><button onClick={() => setData(data.filter(d => d.id !== row.id))} className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="Delete Row"><Trash2 size={14} /></button></td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="bg-gray-50 border-t border-gray-200 p-4 text-xs text-gray-500 flex justify-between"><span>Total Items: {data.length}</span><span>Last Updated: {new Date().toLocaleDateString()}</span></div>
+                </div>
+                {isShipmentModalOpen && (
+                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                        <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+                            <div className="p-4 border-b border-gray-200 flex justify-between items-center bg-gray-50 rounded-t-lg"><h2 className="text-lg font-bold flex items-center gap-2 text-gray-800"><Truck className="text-emerald-600" /> Receive Incoming Shipment</h2><button onClick={() => { setIsShipmentModalOpen(false); setPreviewData(null); setShipmentText(''); }} className="text-gray-400 hover:text-gray-600"><X size={20} /></button></div>
+                            <div className="p-6 overflow-y-auto">
+                                {!previewData ? (
+                                    <div className="space-y-4"><p className="text-sm text-gray-600">Upload a CSV/Text file or paste invoice content.</p><div className="flex gap-4"><button onClick={() => fileInputRef.current.click()} className="flex-1 border-2 border-dashed border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 rounded-lg p-6 flex flex-col items-center justify-center gap-2 transition-all group"><Upload className="text-gray-400 group-hover:text-emerald-600" /><span className="text-sm font-medium text-gray-600 group-hover:text-emerald-700">Upload File</span><input type="file" ref={fileInputRef} className="hidden" accept=".csv,.txt,.json" onChange={handleFileUpload} /></button><button onClick={loadDemoData} className="flex-1 border border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-6 flex flex-col items-center justify-center gap-2 transition-all"><FileSpreadsheet className="text-gray-400" /><span className="text-sm font-medium text-gray-600">Load Demo Data</span></button></div><div><label className="block text-sm font-medium text-gray-700 mb-1">Or Paste Text Here:</label><textarea className="w-full h-32 p-3 border border-gray-300 rounded-md font-mono text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent" placeholder="Example:&#10;5003-6  12&#10;Black Waln  5&#10;..." value={shipmentText} onChange={(e) => setShipmentText(e.target.value)}></textarea></div><button onClick={() => parseShipmentData(shipmentText)} disabled={!shipmentText.trim()} className="w-full bg-emerald-600 disabled:bg-gray-300 text-white py-2 rounded-md font-medium hover:bg-emerald-700 transition-colors">Process Shipment Data</button></div>
+                                ) : (
+                                    <div className="space-y-6"><div className="flex items-center justify-between"><h3 className="font-semibold text-gray-800">Preview Changes</h3><button onClick={() => setPreviewData(null)} className="text-sm text-blue-600 hover:underline">Back to Input</button></div><div className="border rounded-md overflow-hidden"><table className="w-full text-sm"><thead className="bg-gray-100 text-gray-600 border-b"><tr><th className="p-2 text-left">Item</th><th className="p-2 text-center">Current On Hand</th><th className="p-2 text-center text-emerald-600">+ Add</th><th className="p-2 text-center font-bold">New Total</th></tr></thead><tbody className="divide-y divide-gray-100">{previewData.matches.length > 0 ? (previewData.matches.map((item, idx) => (<tr key={idx} className="bg-emerald-50/50"><td className="p-2"><div className="font-medium text-gray-900">{item.description}</div><div className="text-xs text-gray-500 font-mono">{item.tint}</div></td><td className="p-2 text-center text-gray-500">{item.onHand}</td><td className="p-2 text-center text-emerald-600 font-bold">+{item.addQty}</td><td className="p-2 text-center font-bold text-gray-900">{item.newOnHand}</td></tr>))) : (<tr><td colSpan="4" className="p-4 text-center text-gray-500">No matching items found.</td></tr>)}</tbody></table></div>{previewData.unmatches.length > 0 && (<div className="bg-orange-50 border border-orange-100 rounded-md p-3"><h4 className="text-xs font-bold text-orange-800 uppercase mb-2">Unmatched Lines (Will be ignored)</h4><div className="space-y-1">{previewData.unmatches.map((u, i) => (<div key={i} className="text-xs text-orange-700 flex justify-between"><span>"{u.raw}"</span><span className="font-mono">Qty: {u.qty}</span></div>))}</div></div>)}<div className="flex gap-3 pt-2"><button onClick={() => setPreviewData(null)} className="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 font-medium hover:bg-gray-50">Cancel</button><button onClick={confirmShipment} disabled={previewData.matches.length === 0} className="flex-1 px-4 py-2 bg-emerald-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-md font-medium hover:bg-emerald-700 flex justify-center items-center gap-2"><Check size={16} /> Confirm & Update Inventory</button></div></div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    const root = createRoot(document.getElementById('root'));
+    root.render(<InventoryApp />);
+</script>
+</body>
+</html>
